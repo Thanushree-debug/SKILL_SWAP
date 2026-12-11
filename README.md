@@ -24,7 +24,7 @@ SkillSwap helps students exchange knowledge: a student lists skills they can tea
 
    If PowerShell blocks activation, use Command Prompt and run `.venv\Scripts\activate.bat`, or run `\.venv\Scripts\python.exe -m pip install -r requirements.txt` followed by `\.venv\Scripts\python.exe app.py`.
 
-5. Open **http://127.0.0.1:5000** in your browser.
+5. Open **[https://skill-swap-pv39.onrender.com]** in your browser.
 
 The database file `skillswap.db` is generated automatically in the project folder. The schema is also documented in `docs/database-schema.sql`.
 
