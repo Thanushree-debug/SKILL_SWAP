@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkillSwap – Learn a skill. Share a skill.</title>
+<style>
+:root{--bg:#eef1f6;--card:#f7f8fb;--ink:#172033;--mut:#687386;--line:#d9dee8;--tag:#e9edf5;--pan:#fff;--acc:#4f46e5}
+body.dark{--bg:#0f1420;--card:#1a2133;--ink:#e8ecf5;--mut:#9aa6bb;--line:#2b3550;--tag:#26304a;--pan:#151b2b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Arial,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px 16px 40px}
+header{background:var(--pan);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header .in{max-width:900px;margin:auto;display:flex;align-items:center;gap:6px;padding:10px 16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:22px;margin-right:auto}
+button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--ink);color:var(--pan);font-size:14px}
+button.s{background:var(--tag);color:var(--ink)}button.n{background:none;color:var(--mut)}button.n.on{color:var(--ink);border-bottom:2px solid var(--acc);border-radius:0}
+button.d{background:#dc2626;color:#fff}button.x{padding:0 4px;background:none;color:inherit}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.grid .card{margin:0}
+input,textarea,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;background:var(--pan);color:var(--ink);margin:4px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tag{background:var(--tag);padding:6px 10px;border-radius:20px;font-size:13px}.tag.hit{background:#c7f5d9;color:#065f2c}
+.mut{color:var(--mut);font-size:13px}.row{display:flex;gap:8px;align-items:center}.row>input{flex:1}
+.av{width:44px;height:44px;border-radius:50%;background:var(--tag);display:grid;place-items:center;font-weight:800;flex:none}
+.score{margin-left:auto;font-weight:800;color:var(--acc)}.role{border-left:4px solid var(--acc)}
+.bub{max-width:75%;padding:8px 12px;border-radius:14px;margin:4px 0;background:var(--tag)}.bub.me{margin-left:auto;background:var(--acc);color:#fff}
+.chat{max-height:260px;overflow:auto;display:flex;flex-direction:column}
+.badge{background:#dc2626;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px}
+.st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:10px;background:var(--tag)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--pan);padding:10px 18px;border-radius:12px;display:none;z-index:9}
+.auth{max-width:380px;margin:60px auto;text-align:center}
+</style></head><body>
+<div id="app"></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let me=null,tab="home",chatTimer=null;
+if(localStorage.dark==="1")document.body.classList.add("dark");
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2500)}
+async function api(u,m="GET",b){const r=await fetch("/api"+u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok){if(r.status!==401||u!=="/me")toast(d.error||"Error");throw d}return d}
+async function boot(){try{me=await api("/me");render()}catch{authView("login")}}
+function authView(mode){clearInterval(chatTimer);const reg=mode==="register";
+$("#app").innerHTML=`<div class="auth card"><div style="font-size:56px">🔄</div><h1>SkillSwap</h1><p class="mut">Learn a skill. Share a skill.</p>
+${reg?'<input id="n" placeholder="Full name"><div class="row"><select id="y"><option>1st Year<option>2nd Year<option>3rd Year<option>4th Year</select><input id="b" placeholder="Branch (CSE)"></div>':""}
+<input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password (6+ chars)">
+<button style="width:100%;margin-top:8px" onclick="doAuth('${mode}')">${reg?"Create account":"Log in"}</button>
+<p class="mut">${reg?'Have an account? <a href="#" onclick="authView(\'login\');return false">Log in</a>':'New here? <a href="#" onclick="authView(\'register\');return false">Sign up</a><br>Demo: aditi@demo.com / demo123'}</p>
+<button class="s" onclick="toggleDark()">🌙 Theme</button></div>`}
+async function doAuth(m){const b={email:$("#e").value,password:$("#p").value};if(m==="register"){b.name=$("#n").value;b.year=$("#y").value;b.branch=$("#b").value||"CSE"}
+try{await api("/"+m,"POST",b);tab="home";boot()}catch{}}
+function toggleDark(){document.body.classList.toggle("dark");localStorage.dark=document.body.classList.contains("dark")?"1":"0"}
+async function logout(){await api("/logout","POST");me=null;authView("login")}
+function go(t){tab=t;render()}
+async function render(){clearInterval(chatTimer);me=await api("/me");
+const nav=[["home","⌂ Home"],["skills","☆ My Skills"],["matches","⌕ Matches"],["swaps","⇄ Swaps"],["profile","☺ Profile"]];
+$("#app").innerHTML=`<header><div class="in"><div class="logo">🔄 SkillSwap</div>${nav.map(([k,l])=>`<button class="n ${tab===k?"on":""}" onclick="go('${k}')">${l}${k==="swaps"&&me.pending?` <span class="badge">${me.pending}</span>`:""}</button>`).join("")}<button class="s" onclick="toggleDark()">🌙</button><button class="s" onclick="logout()">Logout</button></div></header><div class="wrap" id="v"></div>`;
+({home:vHome,skills:vSkills,matches:vMatches,swaps:vSwaps,profile:vProfile})[tab]()}
+const tags=(a,hit=[])=>`<div class="tags">${a.map(x=>`<span class="tag ${hit.includes(x.name.toLowerCase())?"hit":""}">${esc(x.name)}</span>`).join("")||'<span class="mut">None yet</span>'}</div>`;
+function userCard(u){const mt=me.teach.map(x=>x.name.toLowerCase()),ml=me.learn.map(x=>x.name.toLowerCase());
+return`<div class="card"><div class="row"><div class="av">${esc(u.name[0])}</div><div><b>${esc(u.name)}</b><div class="mut">${esc(u.year)} • ${esc(u.branch)}${u.rating?` • ⭐ ${u.rating}`:""}</div></div><div class="score">${u.score}%</div></div>
+<p class="mut" style="margin:10px 0 4px">CAN TEACH <small>(green = you want it)</small></p>${tags(u.teach,ml)}<p class="mut" style="margin:10px 0 4px">WANTS TO LEARN</p>${tags(u.learn,mt)}
+${u.mutual?'<p class="mut">🤝 Mutual match!</p>':""}<button style="width:100%;margin-top:10px" onclick="vUser(${u.id})">View Profile</button></div>`}
+async function vHome(){const [pop,us,sw]=await Promise.all([api("/popular"),api("/users"),api("/swaps")]);
+$("#v").innerHTML=`<h1>Hi, ${esc(me.name)} 👋</h1><div class="grid"><div class="card"><b style="font-size:26px">${sw.filter(s=>s.status==="accepted").length}</b><div class="mut">Active swaps</div></div>
+<div class="card"><b style="font-size:26px">${sw.filter(s=>s.status==="completed").length}</b><div class="mut">Completed</div></div><div class="card"><b style="font-size:26px">${me.pending}</b><div class="mut">Pending requests for you</div></div>
+<div class="card"><b style="font-size:26px">${me.rating||"–"}</b><div class="mut">Your rating</div></div></div>
+<input id="sq" placeholder="🔍 Search by skill or name" oninput="doSearch(this.value)"><div class="card"><b>Popular skills</b><div class="tags" style="margin-top:8px">${pop.map(p=>`<span class="tag" style="cursor:pointer" onclick="$('#sq').value='${esc(p)}';doSearch('${esc(p)}')">${esc(p)}</span>`).join("")}</div></div>
+<h2>Top matches for you</h2><div class="grid" id="res">${us.slice(0,4).map(userCard).join("")}</div>`}
+async function doSearch(v){const us=await api("/users?q="+encodeURIComponent(v));$("#res").innerHTML=us.map(userCard).join("")||'<p class="mut">No students found.</p>'}
+async function vMatches(){const us=await api("/users");$("#v").innerHTML=`<h1>Your Matches</h1><p class="mut">Ranked by how well your skills fit each other.</p><div class="grid">${us.map(userCard).join("")}</div>`}
+async function vSkills(){const r=me.roles;$("#v").innerHTML=`<h1>My Skills</h1>${["teach","learn"].map(k=>`<div class="card"><b>${k==="teach"?"I CAN TEACH":"I WANT TO LEARN"}</b><div class="tags" style="margin:8px 0">${me[k].map(s=>`<span class="tag">${esc(s.name)} <button class="x" onclick="rmSkill(${s.id})">×</button></span>`).join("")}</div>
+<div class="row"><input id="i_${k}" placeholder="e.g. ${k==="teach"?"Python":"Figma"}" onkeydown="if(event.key==='Enter')addSkill('${k}')"><button onclick="addSkill('${k}')">Add</button></div></div>`).join("")}
+<div class="card"><b>💼 JOB ROLES BASED ON YOUR SKILLS</b>${r.map(x=>`<div class="card role"><b>${esc(x)}</b><div class="mut">Suggested from your skills.</div></div>`).join("")||'<p class="mut">Add skills like Python, Figma, SQL to see roles.</p>'}</div>`}
+async function addSkill(k){const i=$("#i_"+k);try{await api("/skills","POST",{name:i.value,kind:k});render()}catch{}}
+async function rmSkill(id){await api("/skills/"+id,"DELETE");render()}
+async function vUser(id){const u=await api("/users/"+id);const mt=me.teach.map(x=>x.name),ml=me.learn.map(x=>x.name);
+$("#v").innerHTML=`<button class="s" onclick="render()">← Back</button><div style="text-align:center"><div class="av" style="width:70px;height:70px;margin:16px auto 6px;font-size:24px">${esc(u.name[0])}</div><h1>${esc(u.name)}</h1><p class="mut">${esc(u.year)} • ${esc(u.branch)} ${u.rating?`• ⭐ ${u.rating} (${u.reviews})`:""}</p></div>
+${u.bio?`<div class="card">${esc(u.bio)}</div>`:""}<div class="card"><b>CAN TEACH</b>${tags(u.teach)}</div><div class="card"><b>WANTS TO LEARN</b>${tags(u.learn)}</div><div class="card"><b>AVAILABILITY</b><p>${esc(u.avail)}</p></div>
+<div class="card"><b>💼 RELATED JOB ROLES</b>${u.roles.map(r=>`<div class="card role">${esc(r)}</div>`).join("")}</div>
+${u.comments.length?`<div class="card"><b>Reviews</b>${u.comments.map(c=>`<p>${"⭐".repeat(c.stars)} <span class="mut">${esc(c.name)}</span><br>${esc(c.comment)}</p>`).join("")}</div>`:""}
+<div class="card"><b>Request Skill Swap</b><p class="mut">I want to learn</p><select id="rl">${u.teach.map(s=>`<option>${esc(s.name)}`).join("")}</select><p class="mut">I can teach</p><select id="rt">${me.teach.map(s=>`<option>${esc(s.name)}`).join("")||"<option>Anything you need</option>"}</select>
+<textarea id="rm" rows="3">Hi ${esc(u.name)}! I'd like to swap skills with you.</textarea><button style="width:100%" onclick="sendReq(${u.id})">Send Request</button></div>`}
+async function sendReq(id){try{await api("/swaps","POST",{to_id:id,learn:$("#rl").value,teach:$("#rt").value,msg:$("#rm").value});toast("✓ Request sent!");go("swaps")}catch{}}
+async function vSwaps(){const s=await api("/swaps");$("#v").innerHTML=`<h1>Skill Swaps</h1>${s.map(x=>{const o=x.incoming?x.fname:x.tname,b=[];
+if(x.status==="pending"&&x.incoming)b.push(`<button onclick="act(${x.id},'accept')">Accept</button><button class="d" onclick="act(${x.id},'reject')">Reject</button>`);
+if(x.status==="pending"&&!x.incoming)b.push(`<button class="s" onclick="act(${x.id},'cancel')">Cancel</button>`);
+if(x.status==="accepted")b.push(`<button onclick="chat(${x.id})">💬 Chat</button><button class="s" onclick="act(${x.id},'complete')">Mark complete</button>`);
+if(x.status==="completed"&&!x.reviewed)b.push(`<button onclick="rate(${x.id})">⭐ Review</button>`);
+return`<div class="card"><div class="row"><b>${x.incoming?"From":"To"} ${esc(o)}</b><span class="st" style="margin-left:auto">${x.status}</span></div><p>Learn <b>${esc(x.learn)}</b> ⇄ Teach <b>${esc(x.teach)}</b></p><p class="mut">“${esc(x.msg)}”</p><div class="row">${b.join("")}</div><div id="c${x.id}"></div></div>`}).join("")||'<p class="mut">No swaps yet. Find a match and send a request!</p>'}`}
+async function act(id,a){try{await api(`/swaps/${id}/${a}`,"POST");render()}catch{}}
+async function rate(id){const st=prompt("Rating 1-5?","5");if(!st)return;const c=prompt("Short comment?","Great session!")||"";try{await api(`/swaps/${id}/review`,"POST",{stars:+st,comment:c});toast("Thanks for the review!");render()}catch{}}
+async function chat(id){const box=$("#c"+id);box.innerHTML=`<div class="chat" id="ch${id}"></div><div class="row"><input id="m${id}" placeholder="Type a message" onkeydown="if(event.key==='Enter')send(${id})"><button onclick="send(${id})">Send</button></div>`;
+const load=async()=>{try{const m=await api(`/swaps/${id}/messages`);const e=$("#ch"+id);if(!e)return;e.innerHTML=m.map(x=>`<div class="bub ${x.mine?"me":""}">${esc(x.body)}</div>`).join("");e.scrollTop=1e9}catch{}};load();clearInterval(chatTimer);chatTimer=setInterval(load,3000)}
+async function send(id){const i=$("#m"+id);if(!i.value.trim())return;await api(`/swaps/${id}/messages`,"POST",{body:i.value});i.value=""}
+function vProfile(){$("#v").innerHTML=`<h1>My Profile</h1><div class="card"><label>Name</label><input id="pn" value="${esc(me.name)}"><label>Year</label><select id="py">${["1st","2nd","3rd","4th"].map(y=>`<option ${me.year.startsWith(y)?"selected":""}>${y} Year`).join("")}</select>
+<label>Branch</label><input id="pb" value="${esc(me.branch)}"><label>Availability</label><input id="pa" value="${esc(me.avail)}"><label>Bio</label><textarea id="pbio" rows="3">${esc(me.bio)}</textarea>
+<button style="width:100%" onclick="saveProfile()">Save Profile</button></div>`}
+async function saveProfile(){await api("/me","PUT",{name:$("#pn").value,year:$("#py").value,branch:$("#pb").value,avail:$("#pa").value,bio:$("#pbio").value});toast("✓ Profile saved");render()}
+boot();
+</script></body></html>
